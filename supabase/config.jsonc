@@ -10,8 +10,10 @@
   },
   "db": { "major_version": 17 },
   "auth": {
-    // Sin registro público: las cuentas las crea el administrador.
-    "enable_signup": false
+    // Igual que un proyecto recién creado: el registro queda habilitado en el
+    // servicio y lo corta la base (migración sin_registro_publico).
+    "enable_signup": true,
+    "email": { "enable_signup": true, "enable_confirmations": true }
   },
   "functions": {
     "atletas": { "verify_jwt": true }

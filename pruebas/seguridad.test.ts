@@ -106,9 +106,12 @@ describe('sin cuenta', () => {
   });
 
   test('no hay registro público', async () => {
-    const { data, error } = await cliente().auth.signUp({ email: 'nuevo@ejemplo.com', password: 'clave-nueva-1' });
+    const cuenta = { email: 'nuevo@ejemplo.com', password: 'clave-nueva-1' };
+    const { data, error } = await cliente().auth.signUp(cuenta);
     expect(data.user).toBeNull();
-    expect(error?.code).toBe('signup_disabled');
+    expect(error).not.toBeNull();
+    // "invalid_credentials" y no "email_not_confirmed": la cuenta no llegó a existir.
+    expect((await cliente().auth.signInWithPassword(cuenta)).error?.code).toBe('invalid_credentials');
   });
 });
 
