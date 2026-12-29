@@ -20,7 +20,7 @@ createRoot(document.getElementById('raiz')!).render(
         </ProveedorSesion>
       </BrowserRouter>
     ) : (
-      <p className="estado">Falta conectar la base de datos: es el paso 3 de la guía (README.md).</p>
+      <p className="estado">Falta conectar la base de datos: completá el archivo .env.</p>
     )}
   </StrictMode>,
 );

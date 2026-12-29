@@ -5,7 +5,8 @@ App web instalable para JB.TRAINING. El dueño no programa: explicale cada paso 
 ## Cómo está armada
 - React + Vite + TypeScript en `src/`, una carpeta por sección: `ingreso`, `asistencia`, `atletas` (panel del administrador), `timers`, y `compartido`.
 - Supabase en `supabase/`: migraciones SQL y la función `atletas`, que crea y edita cuentas con la clave secreta.
-- Se publica en Cloudflare Pages al subir a `main`. El usuario instala las migraciones y la función pegándolas en el panel de Supabase: si cambian, avisale y dale el paso.
+- Base real: proyecto de Supabase `xxewelseqeekopcioick`. Las migraciones y la función se instalan con el conector de Supabase de Claude; probalas antes en la base local.
+- Publicada en https://jbtraining.pages.dev, proyecto `jbtraining` de Cloudflare Pages, por subida directa: **subir a `main` no publica**. Con el conector de Cloudflare: compilar, pedir `upload-token`, subir `dist/` a `/pages/assets/upload` y `/pages/assets/upsert-hashes`, y crear el deployment con `manifest`, `branch=main` y el archivo `_headers`. La clave de cada archivo es blake3(base64 + extensión sin punto), 32 caracteres.
 - `.env` tiene solo datos públicos. La clave `secret` no va nunca en el repositorio.
 
 ## Reglas
@@ -13,6 +14,7 @@ App web instalable para JB.TRAINING. El dueño no programa: explicale cada paso 
 - Una migración aplicada no se edita: se agrega otra.
 - "Hoy" es siempre hora de Argentina: `privado.hoy()` en la base, `hoy()` en `compartido/fechas.ts`.
 - Una sesión por atleta y por día. La semana empieza el lunes.
+- Sin registro público: lo corta la base (migración `sin_registro_publico`), aunque el panel lo permita.
 - La única alerta es 5 días o más sin registrar. El dueño descartó la de RPE.
 - Diseño: negro, blanco y verde `#9cd404`; Bebas Neue e Inter. Ámbar solo para alertas, rojo solo para errores y borrar. Sin emojis, botones grandes, pocos pasos. El monograma está en `compartido/Logo.tsx`.
 - Los timers tienen que andar sin señal, y la app no se recarga con uno en marcha (`actualizar.ts`).
