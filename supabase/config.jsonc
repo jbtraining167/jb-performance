@@ -1,0 +1,19 @@
+{
+  // Configuración de la base local que se usa solo para desarrollar y probar.
+  // El proyecto real se configura desde el panel de Supabase (ver README.md).
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "jb-performance",
+  "api": {
+    "schemas": ["public"],
+    // Los permisos se dan a mano en las migraciones, tabla por tabla.
+    "auto_expose_new_tables": false
+  },
+  "db": { "major_version": 17 },
+  "auth": {
+    // Sin registro público: las cuentas las crea el administrador.
+    "enable_signup": false
+  },
+  "functions": {
+    "atletas": { "verify_jwt": true }
+  }
+}
