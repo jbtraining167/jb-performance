@@ -18,7 +18,7 @@ App web instalable para JB.TRAINING. El dueño no programa: explicale cada paso 
 - Videos: depósito privado `videos` de Supabase, `<atleta_id>/<video_id>.mp4`. Primero se sube el archivo, después la fila. Se achican en el celular (`videos/achicar.ts`: 720p, 60 s como máximo, sin sonido ni ubicación). El atleta ve las notas recién con `corregido_en`.
 - A los 30 días de corregido se borra solo el archivo; lo hace la app del administrador al abrirse (`limpiarVencidos`). Los archivos se borran siempre por la API de Storage, nunca por SQL. El tope de 950 MB lo aplica la base. Un archivo ya abierto puede seguir accesible hasta una hora para la misma persona, por la copia temporal de Supabase.
 - La única alerta es 5 días o más sin registrar. El dueño descartó la de RPE.
-- Diseño: negro, blanco y verde `#9cd404`; Bebas Neue e Inter. Ámbar solo para alertas, rojo solo para errores y borrar. Sin emojis, botones grandes, pocos pasos. El monograma está en `compartido/Logo.tsx`.
+- Diseño: negro, blanco y verde `#9cd404`; Bebas Neue e Inter. Ámbar solo para alertas, rojo solo para errores y borrar. Sin emojis, botones grandes, pocos pasos. El monograma está en `compartido/Logo.tsx`; el ícono de instalación (`public/logo-*.png`) sale del logo redondo que pasó el dueño. Después de generar imágenes, abrirlas y mirarlas.
 - Los timers tienen que andar sin señal, y la app no se recarga con uno en marcha (`actualizar.ts`).
 
 ## Comandos

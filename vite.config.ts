@@ -9,9 +9,10 @@ export default defineConfig({
     VitePWA({
       registerType: 'prompt', // la actualización se aplica en src/actualizar.ts
       injectRegister: false,
+      includeManifestIcons: false, // los baja el celular al instalar; no hacen falta sin señal
       // Lo que se guarda para abrir sin señal. De las tipografías, solo el alfabeto que usamos.
       workbox: {
-        globPatterns: ['**/*.{html,js,css,svg,png}', '**/inter-latin-wght-*.woff2', '**/bebas-neue-latin-400-*.woff2'],
+        globPatterns: ['**/*.{html,js,css}', '**/inter-latin-wght-*.woff2', '**/bebas-neue-latin-400-*.woff2'],
       },
       manifest: {
         name: 'JB PERFORMANCE SYSTEM',
@@ -23,9 +24,9 @@ export default defineConfig({
         background_color: '#0a0b0a',
         theme_color: '#0a0b0a',
         icons: [
-          { src: '/icono-192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/icono-512.png', sizes: '512x512', type: 'image/png' },
-          { src: '/icono-recortable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: '/logo-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/logo-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/logo-recortable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
     }),
