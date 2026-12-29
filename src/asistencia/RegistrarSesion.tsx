@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { EscalaRpe } from '../compartido/EscalaRpe';
 import { fechaLarga, hoy } from '../compartido/fechas';
 import { Hoja } from '../compartido/Hoja';
 import { EXPLICACION_RPE, RPE } from '../compartido/rpe';
@@ -31,16 +32,7 @@ export function RegistrarSesion({ fecha, rpeActual, alCerrar, alGuardar }: Props
   return (
     <Hoja titulo={fecha === hoy() ? '¿Qué tan dura fue?' : fechaLarga(fecha)} alCerrar={alCerrar}>
       <p className="nota"><strong>RPE.</strong> {EXPLICACION_RPE}</p>
-      <div className="escala" role="radiogroup" aria-label="RPE de la sesión">
-        {RPE.map(({ nombre }, i) => (
-          <button key={i} role="radio" aria-checked={rpe === i + 1} aria-label={`${i + 1}, ${nombre}`} onClick={() => setRpe(i + 1)}>
-            {i + 1}
-          </button>
-        ))}
-      </div>
-      <p className="detalle-rpe" aria-live="polite">
-        {rpe ? <><strong>{RPE[rpe - 1].nombre}.</strong> {RPE[rpe - 1].detalle}</> : 'Tocá un número.'}
-      </p>
+      <EscalaRpe opciones={RPE} valor={rpe} alElegir={setRpe} />
       {error && <p className="error" role="alert">{error}</p>}
       <button className="principal" disabled={!rpe || ocupado} onClick={guardar}>
         {rpeActual ? 'Guardar cambio' : 'Guardar sesión'}

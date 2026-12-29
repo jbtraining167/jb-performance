@@ -15,3 +15,19 @@ export const RPE: { nombre: string; detalle: string }[] = [
 
 /** Intensidad del verde en el calendario: cuanto más dura la sesión, más brillante. */
 export const nivelRpe = (rpe: number) => (rpe <= 3 ? 'rpe-1' : rpe <= 6 ? 'rpe-2' : rpe <= 8 ? 'rpe-3' : 'rpe-4');
+
+/** El RPE de una serie se mide por las repeticiones que quedaban. */
+export const EXPLICACION_RPE_SERIE = 'Cuánto te costó esta serie, según las repeticiones que te quedaban.';
+
+export const RPE_SERIE: { nombre: string; detalle: string }[] = [
+  { nombre: 'Sin esfuerzo', detalle: 'Podías seguir todo lo que quisieras.' },
+  { nombre: 'Muy liviana', detalle: 'Podías seguir mucho más.' },
+  { nombre: 'Liviana', detalle: 'Podías seguir mucho más.' },
+  { nombre: 'Cómoda', detalle: 'Te quedaban 6 repeticiones o más.' },
+  { nombre: 'Moderada', detalle: 'Te quedaban unas 5 repeticiones.' },
+  { nombre: 'Algo exigente', detalle: 'Te quedaban unas 4 repeticiones.' },
+  { nombre: 'Exigente', detalle: 'Te quedaban 3 repeticiones.' },
+  { nombre: 'Dura', detalle: 'Te quedaban 2 repeticiones.' },
+  { nombre: 'Muy dura', detalle: 'Te quedaba 1 repetición.' },
+  { nombre: 'Máxima', detalle: 'No podías hacer ni una más.' },
+];

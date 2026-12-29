@@ -1,9 +1,9 @@
 import { registerSW } from 'virtual:pwa-register';
 
-/** Con un timer en marcha, un panel abierto o alguien escribiendo no se puede recargar. */
+/** Con un timer en marcha, un video subiendo, un panel abierto o alguien escribiendo no se puede recargar. */
 const ocupado = () =>
-  location.pathname.endsWith('/correr') ||
-  document.querySelector('dialog[open]') !== null ||
+  /\/(correr|subir)$/.test(location.pathname) ||
+  document.querySelector('dialog[open], textarea') !== null ||
   document.activeElement instanceof HTMLInputElement;
 
 /** Guarda la app en el celular para que abra sin señal y aplica las versiones nuevas sola. */

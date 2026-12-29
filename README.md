@@ -11,8 +11,8 @@ App de JB.TRAINING para atletas de deportes de equipo y contacto. *Del Gimnasio 
 | Servicio | Para qué | Límite gratuito que importa |
 |---|---|---|
 | [GitHub](https://github.com/jbtraining167/jb-performance) | Guardar el código | Ninguno que nos afecte |
-| [Supabase](https://supabase.com/dashboard/project/xxewelseqeekopcioick) | Base de datos y cuentas | 500 MB. Se pausa tras una semana sin uso. No hace copias de seguridad |
-| [Cloudflare Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) | Publicar la app | 20.000 archivos por versión (usamos 23) |
+| [Supabase](https://supabase.com/dashboard/project/xxewelseqeekopcioick) | Base de datos, cuentas y videos | 500 MB de datos y 1 GB de videos. Se pausa tras una semana sin uso. No hace copias de seguridad |
+| [Cloudflare Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) | Publicar la app | 20.000 archivos por versión (usamos 24) |
 
 Todo usa el plan gratis: no hace falta cargar una tarjeta. Las cuentas las crea solo el administrador: el registro público lo corta la base de datos.
 
@@ -35,9 +35,19 @@ Claude puede repetir además la prueba técnica, que intenta saltearse la app y 
 
 **Los timers:** subí el volumen, tocá **Probar sonido** y arrancá un Tabata. Dejá el celular quieto dos minutos: la pantalla no se tiene que apagar. En iPhone hace falta iOS 18.4 o más nuevo.
 
+## Videos
+
+1. **El atleta** entra a **Videos**, toca **Subir video**, elige o graba una serie de hasta 1 minuto y completa ejercicio, carga, repeticiones y RPE. La app lo achica en el celular: unos 6 MB cada 30 segundos, sin sonido ni ubicación.
+2. **Vos** ves un número en **Videos** con los que faltan corregir. Pausá donde quieras marcar algo, tocá **Anotar en 0:07** y escribí. También podés dejar un **Comentario general**.
+3. Tocá **Enviar corrección**. Recién ahí el atleta ve tus notas. Al tocar una, el video salta a ese momento.
+
+A los 30 días de corregido el video se borra solo, la próxima vez que abras la app. Los datos de la serie y tu corrección quedan. Entran unos 150 videos de 30 segundos a la vez; si se llena, la app avisa y no deja subir más.
+
+La app no manda avisos al celular: el número aparece al abrirla.
+
 ## Uso diario
 
 - **Atleta nuevo:** Atletas, **Nuevo atleta**, **Compartir acceso**, y se lo mandás por WhatsApp.
 - **Se olvidó la contraseña:** su ficha, **Editar datos o contraseña**, **Generar**, **Guardar cambios**.
-- **Copia de seguridad:** una vez por mes tocá **Descargar copia de los datos** al final de la lista. Se abre con Excel. Trae atletas y sesiones, no las contraseñas.
+- **Copia de seguridad:** una vez por mes tocá **Descargar copia de los datos** al final de la lista. Se abre con Excel. Trae atletas, sesiones y correcciones, no los videos ni las contraseñas.
 - **Volviste de un receso y la app no carga:** entrá a Supabase y tocá **Restore project**.

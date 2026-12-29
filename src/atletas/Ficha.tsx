@@ -40,6 +40,7 @@ export function Ficha() {
       {s.error && <Reintentar mensaje={s.error} hacer={s.recargar} />}
       {s.sesiones && <Calendario mes={s.mes} alCambiarMes={s.irAMes} sesiones={s.sesiones} />}
 
+      <Link className="boton secundario" to={`/videos?atleta=${id}`}>Ver sus videos</Link>
       <Link className="boton secundario" to="editar">Editar datos o contraseña</Link>
       <button className={atleta.activo ? 'peligro' : 'principal'} onClick={() => setConfirmando(true)}>
         {atleta.activo ? 'Desactivar atleta' : 'Reactivar atleta'}

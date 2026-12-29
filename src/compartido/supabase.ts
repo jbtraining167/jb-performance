@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 
-const url = import.meta.env.VITE_SUPABASE_URL as string;
-const clave = import.meta.env.VITE_SUPABASE_CLAVE_PUBLICA as string;
+export const url = import.meta.env.VITE_SUPABASE_URL as string;
+export const clave = import.meta.env.VITE_SUPABASE_CLAVE_PUBLICA as string;
 
 export const configurado = Boolean(url && clave);
 export const supabase = createClient(url || 'http://sin-configurar.invalid', clave || 'sin-configurar');

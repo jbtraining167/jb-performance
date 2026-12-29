@@ -89,7 +89,7 @@ describe('un atleta frente a los datos de otro', () => {
 describe('sin cuenta', () => {
   test('sin iniciar sesión no se lee ni se escribe nada', async () => {
     const c = cliente();
-    for (const tabla of ['perfiles', 'sesiones', 'resumen_atletas']) {
+    for (const tabla of ['perfiles', 'sesiones', 'resumen_atletas', 'videos', 'notas_video', 'lista_videos', 'videos_vencidos']) {
       const { data, error } = await c.from(tabla).select('*');
       expect(data).toBeNull();
       expect(error?.code).toBe('42501');
@@ -133,6 +133,151 @@ describe('asistencia', () => {
     expect(corregida.data).toEqual([{ rpe: 6 }]);
     const borrada = await ana.c.from('sesiones').delete().eq('fecha', hace(3)).select('rpe');
     expect(borrada.data).toHaveLength(1);
+  });
+});
+
+describe('videos', () => {
+  const MP4 = { contentType: 'video/mp4' };
+  const archivo = new Blob([new Uint8Array(2000)], { type: 'video/mp4' });
+  const serie = { ejercicio: 'Sentadilla', carga: 100, repeticiones: 5, rpe: 8 };
+  const deposito = (s: Sesion) => s.c.storage.from('videos');
+  const ruta = (s: Sesion, id: string) => `${s.id}/${id}.mp4`;
+  const baja = async (s: Sesion, r: string) => (await deposito(s).download(r)).data?.size ?? null;
+  const de = { ana: crypto.randomUUID(), bruno: crypto.randomUUID() };
+
+  beforeAll(async () => {
+    for (const [quien, id] of [[ana, de.ana], [bruno, de.bruno]] as const) {
+      expect((await deposito(quien).upload(ruta(quien, id), archivo, MP4)).error).toBeNull();
+      expect((await quien.c.from('videos').insert({ id, ...serie })).error).toBeNull();
+    }
+    const notas = [de.ana, de.bruno].map((video_id) => ({ video_id, segundo: 3.5, texto: 'Bajá más' }));
+    expect((await admin.c.from('notas_video').insert(notas)).error).toBeNull();
+  });
+
+  test('cada atleta ve solo su video; el administrador ve los dos', async () => {
+    for (const [quien, id] of [[ana, de.ana], [bruno, de.bruno]] as const) {
+      for (const tabla of ['videos', 'lista_videos']) {
+        expect((await quien.c.from(tabla).select('id')).data).toEqual([{ id }]);
+      }
+      expect(await baja(quien, ruta(quien, id))).toBe(2000);
+      expect(await baja(admin, ruta(quien, id))).toBe(2000);
+    }
+    expect((await admin.c.from('lista_videos').select('atleta, disponible').order('atleta')).data).toEqual([
+      { atleta: ANA.nombre, disponible: true },
+      { atleta: BRUNO.nombre, disponible: true },
+    ]);
+  });
+
+  test('Ana no puede ver, enlazar, listar, reemplazar ni borrar el archivo de Bruno', async () => {
+    const ajeno = ruta(bruno, de.bruno);
+    expect(await baja(ana, ajeno)).toBeNull();
+    expect((await deposito(ana).createSignedUrl(ajeno, 60)).data).toBeNull();
+    expect((await deposito(ana).list(bruno.id)).data).toEqual([]);
+    expect((await deposito(ana).upload(ajeno, archivo, { ...MP4, upsert: true })).error).not.toBeNull();
+    expect((await deposito(ana).move(ajeno, ruta(ana, crypto.randomUUID()))).error).not.toBeNull();
+    expect((await deposito(ana).copy(ajeno, ruta(ana, crypto.randomUUID()))).error).not.toBeNull();
+    await deposito(ana).remove([ajeno]);
+    expect(await baja(bruno, ajeno)).toBe(2000);
+  });
+
+  test('Ana no puede subir a la carpeta de Bruno ni registrar un video a su nombre', async () => {
+    const id = crypto.randomUUID();
+    expect((await deposito(ana).upload(ruta(bruno, id), archivo, MP4)).error).not.toBeNull();
+    expect((await ana.c.from('videos').insert({ id, ...serie, atleta_id: bruno.id })).error?.code).toBe('42501');
+    // Tampoco una serie sin archivo, ni una que apunte al archivo de Bruno.
+    expect((await ana.c.from('videos').insert({ id, ...serie })).error?.code).toBe('42501');
+    expect((await ana.c.from('videos').insert({ id: de.bruno, ...serie })).error?.code).toMatch(/42501|23505/);
+  });
+
+  test('sin cuenta no se llega a ningún archivo', async () => {
+    const c = cliente();
+    const r = ruta(ana, de.ana);
+    expect((await c.storage.from('videos').download(r)).data).toBeNull();
+    expect((await c.storage.from('videos').upload(ruta(ana, crypto.randomUUID()), archivo, MP4)).error).not.toBeNull();
+    expect((await fetch(`${API}/storage/v1/object/public/videos/${r}`)).ok).toBe(false);
+    expect((await c.rpc('espacio_videos')).error?.code).toBe('42501');
+  });
+
+  test('solo se aceptan videos MP4 de hasta 20 MB, con nombre de video', async () => {
+    const subir = async (r: string, cuerpo: Blob, tipo = 'video/mp4') =>
+      (await deposito(ana).upload(r, cuerpo, { contentType: tipo })).error;
+    expect(await subir(ruta(ana, crypto.randomUUID()), new Blob([new Uint8Array(21 * 1024 * 1024)]))).not.toBeNull();
+    expect(await subir(ruta(ana, crypto.randomUUID()), new Blob(['hola']), 'text/html')).not.toBeNull();
+    expect(await subir(`${ana.id}/cualquiera.mp4`, archivo)).not.toBeNull();
+  });
+
+  test('un atleta no puede escribir notas ni corregirse solo', async () => {
+    expect((await ana.c.from('notas_video').insert({ video_id: de.ana, texto: 'Perfecto' })).error?.code).toBe('42501');
+    expect((await ana.c.from('videos').update({ corregido_en: 'now' }).eq('id', de.ana).select()).data).toEqual([]);
+    expect((await ana.c.from('videos').update({ rpe: 1 }).eq('id', de.ana)).error?.code).toBe('42501');
+  });
+
+  test('las notas le llegan al atleta recién cuando se envía la corrección, y solo a él', async () => {
+    const notas = async (s: Sesion) => (await s.c.from('notas_video').select('segundo, texto')).data;
+    expect(await notas(ana)).toEqual([]);
+    expect((await admin.c.from('videos').update({ corregido_en: 'now' }).eq('id', de.ana)).error).toBeNull();
+    expect(await notas(ana)).toEqual([{ segundo: 3.5, texto: 'Bajá más' }]);
+    expect(await notas(bruno)).toEqual([]);
+    expect((await ana.c.from('notas_video').delete().eq('video_id', de.ana).select()).data).toEqual([]);
+  });
+
+  test('un atleta borra un video sin corregir, pero no uno corregido', async () => {
+    await deposito(ana).remove([ruta(ana, de.ana)]);
+    expect(await baja(ana, ruta(ana, de.ana))).toBe(2000);
+    expect((await ana.c.from('videos').delete().eq('id', de.ana).select()).data).toEqual([]);
+
+    const id = crypto.randomUUID();
+    await deposito(ana).upload(ruta(ana, id), archivo, MP4);
+    await ana.c.from('videos').insert({ id, ...serie, carga: null });
+    await deposito(ana).remove([ruta(ana, id)]);
+    expect(await baja(ana, ruta(ana, id))).toBeNull();
+    expect((await ana.c.from('videos').delete().eq('id', id).select('id')).data).toEqual([{ id }]);
+  });
+
+  test('a los 30 días de corregido se borra el archivo, y quedan la serie y las notas', async () => {
+    const vencidos = async () => (await admin.c.from('videos_vencidos').select('archivo')).data!.map((v) => v.archivo);
+    const corregidoHace = (dias: number) =>
+      sql(`update public.videos set corregido_en = now() - interval '${dias} days' where id = '${de.ana}'`);
+    corregidoHace(29);
+    expect(await vencidos()).toEqual([]);
+    corregidoHace(31);
+    expect(await vencidos()).toEqual([ruta(ana, de.ana)]);
+    expect((await deposito(admin).remove(await vencidos())).error).toBeNull();
+    expect(await vencidos()).toEqual([]);
+    expect((await ana.c.from('lista_videos').select('ejercicio, disponible')).data).toEqual([
+      { ejercicio: serie.ejercicio, disponible: false },
+    ]);
+    expect((await ana.c.from('notas_video').select('texto')).data).toHaveLength(1);
+  });
+
+  test('un archivo que quedó a medio registrar se limpia al día siguiente', async () => {
+    const r = ruta(bruno, crypto.randomUUID());
+    await deposito(bruno).upload(r, archivo, MP4);
+    const vencidos = async () => (await admin.c.from('videos_vencidos').select('archivo')).data;
+    expect(await vencidos()).toEqual([]);
+    sql(`update storage.objects set created_at = now() - interval '2 days' where name = '${r}'`);
+    expect(await vencidos()).toEqual([{ archivo: r }]);
+    await deposito(admin).remove([r]);
+  });
+
+  test('con el depósito lleno no se puede subir', async () => {
+    const tamano = (n: number) =>
+      sql(`update storage.objects set metadata = metadata || '{"size": ${n}}' where name = '${ruta(bruno, de.bruno)}'`);
+    expect((await ana.c.rpc('espacio_videos')).data).toBe(0);
+    tamano(950_000_000);
+    expect((await ana.c.rpc('espacio_videos')).data).toBe(100);
+    expect((await deposito(ana).upload(ruta(ana, crypto.randomUUID()), archivo, MP4)).error).not.toBeNull();
+    tamano(2000);
+  });
+
+  test('un atleta desactivado no llega a sus videos ni puede subir', async () => {
+    const activo = (si: boolean) => sql(`update public.perfiles set activo = ${si} where id = '${bruno.id}'`);
+    activo(false);
+    expect((await bruno.c.from('videos').select('id')).data).toEqual([]);
+    expect(await baja(bruno, ruta(bruno, de.bruno))).toBeNull();
+    expect((await deposito(bruno).upload(ruta(bruno, crypto.randomUUID()), archivo, MP4)).error).not.toBeNull();
+    activo(true);
+    expect(await baja(bruno, ruta(bruno, de.bruno))).toBe(2000);
   });
 });
 

@@ -4,7 +4,7 @@ import { esModo, leerConfig, MODOS } from './modos';
 import { armarFases, duracionTotal, numeros, reloj, type Modo } from './motor';
 import { sonidoActivado } from './sonido';
 import { useCorrida } from './useCorrida';
-import { usePantallaEncendida } from './usePantallaEncendida';
+import { usePantallaEncendida } from '../compartido/usePantallaEncendida';
 
 export function Correr() {
   const { modo } = useParams();
