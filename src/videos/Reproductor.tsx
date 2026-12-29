@@ -12,15 +12,21 @@ const UNA_HORA = 3600;
 export function useReproductor() {
   const ref = useRef<HTMLVideoElement>(null);
   const [segundo, setSegundo] = useState(0);
+  const pendiente = useRef<number | null>(null);
 
   const irA = useCallback((s: number) => {
     const video = ref.current;
     if (!video) return;
     video.pause();
-    video.currentTime = Math.min(Math.max(0, s), video.duration || 0);
-    setSegundo(video.currentTime);
+    // Con poca señal se puede tocar una nota antes de que el video cargue: se salta apenas termine.
+    pendiente.current = video.duration ? null : s;
+    if (video.duration) video.currentTime = Math.min(Math.max(0, s), video.duration);
+    setSegundo(video.duration ? video.currentTime : s);
   }, []);
-  return { ref, segundo, setSegundo, irA };
+  const alCargar = useCallback(() => {
+    if (pendiente.current !== null) irA(pendiente.current);
+  }, [irA]);
+  return { ref, segundo, setSegundo, irA, alCargar };
 }
 
 type Props = { ruta: string; marcas: number[]; r: ReturnType<typeof useReproductor> };
@@ -65,6 +71,7 @@ export function Reproductor({ ruta, marcas, r }: Props) {
         onLoadedMetadata={(e) => {
           setDuracion(e.currentTarget.duration);
           e.currentTarget.playbackRate = velocidad;
+          r.alCargar();
         }}
         onTimeUpdate={(e) => setSegundo(e.currentTarget.currentTime)}
         onPlay={() => setAndando(true)}
