@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
+import { limpiarFotos } from '../comunidad/fotos';
 import type { Perfil } from '../compartido/Sesion';
 import { supabase } from '../compartido/supabase';
 import { useAlVolver } from '../compartido/useAlVolver';
@@ -26,7 +27,9 @@ export function useNovedades(rol: Perfil['rol']) {
   useEffect(() => void contar(), [pathname, rol]);
   useAlVolver(contar);
   useEffect(() => {
-    if (rol === 'admin') void limpiarVencidos();
+    if (rol !== 'admin') return;
+    void limpiarVencidos();
+    void limpiarFotos();
   }, [rol]);
   return cantidad;
 }

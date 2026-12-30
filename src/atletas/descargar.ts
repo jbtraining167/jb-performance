@@ -1,6 +1,7 @@
 import { hoy } from '../compartido/fechas';
 import { mensajeDeError, supabase } from '../compartido/supabase';
 import { reloj } from '../timers/motor';
+import type { DatosPrivados, DatosPublicos } from '../perfil/datos';
 import type { Nota } from '../videos/datos';
 import type { Atleta } from './datos';
 
@@ -11,6 +12,8 @@ type VideoConNotas = {
   atleta_id: string; fecha: string; ejercicio: string; carga: number | null; repeticiones: number; rpe: number;
   notas_video: Pick<Nota, 'segundo' | 'texto'>[];
 };
+type Presentacion = DatosPublicos & { perfil_id: string };
+type Privado = DatosPrivados & { perfil_id: string };
 type Celda = string | number | null;
 
 /** Separada con ";" para que Excel en español la abra bien. */
@@ -47,11 +50,26 @@ export function armarPlanillaVideos(atletas: Atleta[], videos: VideoConNotas[]) 
   ]);
 }
 
-async function traerTodo<T>(tabla: string, columnas: string) {
+/** Una fila por atleta, con lo que completó en su perfil. */
+export function armarPlanillaPerfiles(atletas: Atleta[], presentaciones: Presentacion[], privados: Privado[]) {
+  return armar([
+    ['Atleta', 'Nacimiento', 'Peso (kg)', 'Altura (cm)', 'Objetivo', 'Lesiones', 'Club', 'Puesto', 'Descripción', 'Instagram', 'WhatsApp'],
+    ...atletas.map((a): Celda[] => {
+      const p = presentaciones.find((x) => x.perfil_id === a.id);
+      const d = privados.find((x) => x.perfil_id === a.id);
+      return [
+        a.nombre, d?.nacimiento, d?.peso, d?.altura, d?.objetivo, d?.lesiones, p?.club, p?.puesto, p?.descripcion, p?.instagram, p?.whatsapp,
+      ].map((x) => x ?? null);
+    }),
+  ]);
+}
+
+async function traerTodo<T>(tabla: string, columnas: string, orden = ['fecha', 'id']) {
   const filas: T[] = [];
   for (let desde = 0; ; desde += PAGINA) {
-    const { data, error } = await supabase
-      .from(tabla).select(columnas).order('fecha').order('id').range(desde, desde + PAGINA - 1);
+    let pedido = supabase.from(tabla).select(columnas);
+    for (const columna of orden) pedido = pedido.order(columna);
+    const { data, error } = await pedido.range(desde, desde + PAGINA - 1);
     if (error) throw error;
     filas.push(...(data as T[]));
     if (data.length < PAGINA) return filas;
@@ -62,11 +80,14 @@ async function traerTodo<T>(tabla: string, columnas: string) {
 export async function descargarDatos(atletas: Atleta[]): Promise<string | undefined> {
   let planillas: [nombre: string, texto: string][];
   try {
-    const [sesiones, videos] = await Promise.all([
+    const [sesiones, videos, presentaciones, privados] = await Promise.all([
       traerTodo<Sesion>('sesiones', 'atleta_id, fecha, rpe'),
       traerTodo<VideoConNotas>('videos', 'atleta_id, fecha, ejercicio, carga, repeticiones, rpe, notas_video(segundo, texto)'),
+      traerTodo<Presentacion>('presentaciones', '*', ['perfil_id']),
+      traerTodo<Privado>('datos_privados', '*', ['perfil_id']),
     ]);
     planillas = [['sesiones', armarPlanilla(atletas, sesiones)]];
+    if (presentaciones.length + privados.length) planillas.push(['perfiles', armarPlanillaPerfiles(atletas, presentaciones, privados)]);
     if (videos.length) planillas.push(['videos', armarPlanillaVideos(atletas, videos)]);
   } catch (e) {
     return mensajeDeError(e as { code?: string });

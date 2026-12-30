@@ -2,6 +2,7 @@
 // Así un registro hecho a las 23:30 queda en el día correcto.
 
 const enArgentina = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' });
+const horaArgentina = new Intl.DateTimeFormat('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 export const hoy = () => enArgentina.format(new Date());
 
 const aUtc = (fecha: string) => new Date(`${fecha}T00:00:00Z`);
@@ -48,4 +49,11 @@ export const nombreMes = formato({ month: 'long', year: 'numeric' });
 export function haceCuanto(fecha: string) {
   const dias = diasEntre(fecha, hoy());
   return dias <= 0 ? 'hoy' : dias === 1 ? 'ayer' : `hace ${dias} días`;
+}
+
+/** Para un momento con hora: "hoy, 18:40", "ayer", "hace 3 días". */
+export function cuando(momento: string) {
+  const m = new Date(momento);
+  const dia = enArgentina.format(m);
+  return dia >= hoy() ? `hoy, ${horaArgentina.format(m)}` : haceCuanto(dia);
 }

@@ -11,7 +11,7 @@ App de JB.TRAINING para atletas de deportes de equipo y contacto. *Del Gimnasio 
 | Servicio | Para qué | Límite gratuito que importa |
 |---|---|---|
 | [GitHub](https://github.com/jbtraining167/jb-performance) | Guardar el código | Ninguno que nos afecte |
-| [Supabase](https://supabase.com/dashboard/project/xxewelseqeekopcioick) | Base de datos, cuentas y videos | 500 MB de datos y 1 GB de videos. Se pausa tras una semana sin uso. No hace copias de seguridad |
+| [Supabase](https://supabase.com/dashboard/project/xxewelseqeekopcioick) | Base de datos, cuentas, videos y fotos | 500 MB de datos y 1 GB de archivos: 800 MB para videos y 150 MB para fotos. Se pausa tras una semana sin uso. No hace copias de seguridad |
 | [Cloudflare Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) | Publicar la app | 20.000 archivos por versión (usamos 24) |
 
 Todo usa el plan gratis: no hace falta cargar una tarjeta. Las cuentas las crea solo el administrador: el registro público lo corta la base de datos.
@@ -41,13 +41,20 @@ Claude puede repetir además la prueba técnica, que intenta saltearse la app y 
 2. **Vos** ves un número en **Videos** con los que faltan corregir. Pausá donde quieras marcar algo, tocá **Anotar en 0:07** y escribí. También podés dejar un **Comentario general**.
 3. Tocá **Enviar corrección**. Recién ahí el atleta ve tus notas. Al tocar una, el video salta a ese momento.
 
-A los 30 días de corregido el video se borra solo, la próxima vez que abras la app. Los datos de la serie y tu corrección quedan. Entran unos 150 videos de 30 segundos a la vez; si se llena, la app avisa y no deja subir más.
+A los 30 días de corregido el video se borra solo, la próxima vez que abras la app. Los datos de la serie y tu corrección quedan. Entran unos 130 videos de 30 segundos a la vez; si se llena, la app avisa y no deja subir más.
 
-La app no manda avisos al celular: el número aparece al abrirla.
+## Perfil y comunidad
+
+- **Perfil** está arriba a la derecha. Cada uno pone su foto y completa lo que quiera.
+  - **Lo ven todos:** foto, nombre, deporte, club, puesto, descripción, Instagram y WhatsApp.
+  - **Solo lo ves vos, en la ficha del atleta:** fecha de nacimiento, peso, altura, objetivo y lesiones.
+- **Comunidad** está en el menú. Todos publican texto y una foto, y comentan. Cada uno borra lo suyo; vos podés borrar cualquier cosa y **fijar arriba** un aviso.
+- El número del menú marca lo que falta leer. La app no manda notificaciones al celular.
+- Al desactivar a un atleta, sus publicaciones quedan con su nombre, pero nadie más ve su perfil.
 
 ## Uso diario
 
 - **Atleta nuevo:** Atletas, **Nuevo atleta**, **Compartir acceso**, y se lo mandás por WhatsApp.
 - **Se olvidó la contraseña:** su ficha, **Editar datos o contraseña**, **Generar**, **Guardar cambios**.
-- **Copia de seguridad:** una vez por mes tocá **Descargar copia de los datos** al final de la lista. Se abre con Excel. Trae atletas, sesiones y correcciones, no los videos ni las contraseñas.
+- **Copia de seguridad:** una vez por mes tocá **Descargar copia de los datos** al final de la lista. Se abre con Excel. Trae atletas, perfiles, sesiones y correcciones, no los videos, las fotos, la comunidad ni las contraseñas.
 - **Volviste de un receso y la app no carga:** entrá a Supabase y tocá **Restore project**.

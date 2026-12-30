@@ -12,6 +12,17 @@ export default defineConfig({
       includeManifestIcons: false, // los baja el celular al instalar; no hacen falta sin señal
       // Lo que se guarda para abrir sin señal. De las tipografías, solo el alfabeto que usamos.
       workbox: {
+        // Las fotos no cambian nunca: se guardan en el celular para no gastar datos cada vez.
+        // La dirección trae un permiso que se renueva; por eso se compara sin esa parte.
+        runtimeCaching: [{
+          urlPattern: /^https?:\/\/[^/]+\/storage\/v1\/object\/sign\/fotos\//, // desde el principio: es de otro sitio
+          handler: 'CacheFirst',
+          options: {
+            cacheName: 'fotos',
+            matchOptions: { ignoreSearch: true },
+            expiration: { maxEntries: 200, maxAgeSeconds: 30 * 86_400, purgeOnQuotaError: true, matchOptions: { ignoreSearch: true } },
+          },
+        }],
         globPatterns: ['**/*.{html,js,css}', '**/inter-latin-wght-*.woff2', '**/bebas-neue-latin-400-*.woff2'],
       },
       manifest: {

@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Link, useParams } from 'react-router';
+import { Avatar } from '../comunidad/Foto';
 import { Calendario } from '../compartido/Calendario';
 import { haceCuanto } from '../compartido/fechas';
 import { Hoja } from '../compartido/Hoja';
@@ -7,12 +8,15 @@ import { Cargando, Reintentar } from '../compartido/Reintentar';
 import { useCarga } from '../compartido/useCarga';
 import { useSesiones } from '../compartido/useSesiones';
 import { Volver } from '../compartido/Volver';
+import { sinCompletar, traerPerfil } from '../perfil/datos';
+import { Presentacion, Privados } from '../perfil/Presentacion';
 import { administrar, conAlerta, traerAtleta, type Atleta } from './datos';
 
 export function Ficha() {
   const id = useParams().id!;
   const { datos: atleta, error, recargar } = useCarga(useCallback(() => traerAtleta(id), [id]));
   const [confirmando, setConfirmando] = useState(false);
+  const { datos: perfil } = useCarga(useCallback(() => traerPerfil(id), [id]));
   const s = useSesiones(id);
 
   const volver = <Volver a="/" texto="Atletas" />;
@@ -22,7 +26,8 @@ export function Ficha() {
   return (
     <>
       {volver}
-      <header className="titulo">
+      <header className="titulo de-perfil">
+        {perfil?.publico.foto && <Avatar de={perfil.publico} grande />}
         <h1>{atleta.nombre}</h1>
         <p>{[atleta.deporte, atleta.email].filter(Boolean).join(' · ')}</p>
       </header>
@@ -39,6 +44,15 @@ export function Ficha() {
 
       {s.error && <Reintentar mensaje={s.error} hacer={s.recargar} />}
       {s.sesiones && <Calendario mes={s.mes} alCambiarMes={s.irAMes} sesiones={s.sesiones} />}
+
+      {perfil && (
+        <section className="grupo">
+          <h2>Perfil</h2>
+          {perfil.privado && <Privados de={perfil.privado} />}
+          <Presentacion de={perfil.publico} />
+          {sinCompletar(perfil) && <p className="nota">Todavía no completó su perfil.</p>}
+        </section>
+      )}
 
       <Link className="boton secundario" to={`/videos?atleta=${id}`}>Ver sus videos</Link>
       <Link className="boton secundario" to="editar">Editar datos o contraseña</Link>

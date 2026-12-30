@@ -89,7 +89,8 @@ describe('un atleta frente a los datos de otro', () => {
 describe('sin cuenta', () => {
   test('sin iniciar sesión no se lee ni se escribe nada', async () => {
     const c = cliente();
-    for (const tabla of ['perfiles', 'sesiones', 'resumen_atletas', 'videos', 'notas_video', 'lista_videos', 'videos_vencidos']) {
+    for (const tabla of ['perfiles', 'sesiones', 'resumen_atletas', 'videos', 'notas_video', 'lista_videos', 'videos_vencidos',
+      'presentaciones', 'datos_privados', 'publicaciones', 'comentarios', 'comunidad', 'lista_publicaciones', 'lista_comentarios', 'fotos_sueltas']) {
       const { data, error } = await c.from(tabla).select('*');
       expect(data).toBeNull();
       expect(error?.code).toBe('42501');
@@ -264,7 +265,7 @@ describe('videos', () => {
     const tamano = (n: number) =>
       sql(`update storage.objects set metadata = metadata || '{"size": ${n}}' where name = '${ruta(bruno, de.bruno)}'`);
     expect((await ana.c.rpc('espacio_videos')).data).toBe(0);
-    tamano(950_000_000);
+    tamano(800_000_000);
     expect((await ana.c.rpc('espacio_videos')).data).toBe(100);
     expect((await deposito(ana).upload(ruta(ana, crypto.randomUUID()), archivo, MP4)).error).not.toBeNull();
     tamano(2000);
@@ -278,6 +279,161 @@ describe('videos', () => {
     expect((await deposito(bruno).upload(ruta(bruno, crypto.randomUUID()), archivo, MP4)).error).not.toBeNull();
     activo(true);
     expect(await baja(bruno, ruta(bruno, de.bruno))).toBe(2000);
+  });
+});
+
+describe('perfiles y comunidad', () => {
+  const JPG = { contentType: 'image/jpeg' };
+  const archivo = new Blob([new Uint8Array(1500)], { type: 'image/jpeg' });
+  const deposito = (s: Sesion) => s.c.storage.from('fotos');
+  const ruta = (s: Sesion, id: string) => `${s.id}/${id}.jpg`;
+  const baja = async (s: Sesion, r: string) => (await deposito(s).download(r)).data?.size ?? null;
+  const leer = async (s: Sesion, tabla: string, columnas = '*') => (await s.c.from(tabla).select(columnas)).data as any[];
+  const guardar = (s: Sesion, tabla: string, datos: object) => s.c.from(tabla).upsert(datos, { onConflict: 'perfil_id' });
+  const perfilAna = crypto.randomUUID(), conFoto = crypto.randomUUID(), deBruno = crypto.randomUUID(), aviso = crypto.randomUUID();
+  const activo = (s: Sesion, si: boolean) => sql(`update public.perfiles set activo = ${si} where id = '${s.id}'`);
+
+  beforeAll(async () => {
+    expect((await deposito(ana).upload(ruta(ana, perfilAna), archivo, JPG)).error).toBeNull();
+    expect((await guardar(ana, 'presentaciones', { foto: perfilAna, club: 'Club A', descripcion: 'Juego hace 10 años', instagram: 'ana.ej', whatsapp: '5491123456789' })).error).toBeNull();
+    expect((await guardar(ana, 'datos_privados', { nacimiento: '2000-05-03', peso: 62.5, altura: 168, objetivo: 'Fuerza', lesiones: 'Tobillo' })).error).toBeNull();
+    expect((await guardar(bruno, 'datos_privados', { lesiones: 'Hombro' })).error).toBeNull();
+    expect((await deposito(ana).upload(ruta(ana, conFoto), archivo, JPG)).error).toBeNull();
+    expect((await ana.c.from('publicaciones').insert({ id: conFoto, texto: '', con_foto: true })).error).toBeNull();
+    expect((await bruno.c.from('publicaciones').insert({ id: deBruno, texto: 'Hola' })).error).toBeNull();
+    expect((await admin.c.from('publicaciones').insert({ id: aviso, texto: 'Mañana no hay turno' })).error).toBeNull();
+    expect((await bruno.c.from('comentarios').insert({ publicacion_id: conFoto, texto: 'Buena' })).error).toBeNull();
+  });
+
+  test('de otro atleta se ve solo lo que eligió mostrar, nunca el email ni lo privado', async () => {
+    const vista = (await leer(bruno, 'comunidad')).find((i) => i.id === ana.id);
+    expect(vista).toEqual({
+      id: ana.id, nombre: ANA.nombre, rol: 'atleta', activo: true, deporte: ANA.deporte, foto: perfilAna,
+      club: 'Club A', puesto: null, descripcion: 'Juego hace 10 años', instagram: 'ana.ej', whatsapp: '5491123456789',
+    });
+    expect(JSON.stringify(await leer(bruno, 'comunidad'))).not.toContain('@ejemplo.com');
+    expect((await bruno.c.from('comunidad').select('email')).error).not.toBeNull();
+    expect((await bruno.c.rpc('miembros')).error).not.toBeNull();
+    // La comunidad no abrió ninguna otra puerta.
+    expect(await leer(bruno, 'perfiles', 'nombre')).toEqual([{ nombre: BRUNO.nombre }]);
+    expect((await leer(bruno, 'sesiones')).every((s) => s.atleta_id === bruno.id)).toBe(true);
+  });
+
+  test('peso, nacimiento, objetivo y lesiones: solo los ven el atleta y el administrador', async () => {
+    expect(await leer(bruno, 'datos_privados', 'lesiones')).toEqual([{ lesiones: 'Hombro' }]);
+    expect((await bruno.c.from('datos_privados').select('*').eq('perfil_id', ana.id)).data).toEqual([]);
+    expect(await leer(ana, 'datos_privados')).toEqual([
+      { perfil_id: ana.id, nacimiento: '2000-05-03', peso: 62.5, altura: 168, objetivo: 'Fuerza', lesiones: 'Tobillo' },
+    ]);
+    expect(await leer(admin, 'datos_privados')).toHaveLength(2);
+  });
+
+  test('nadie cambia el perfil de otro, ni siquiera el administrador', async () => {
+    for (const quien of [bruno, admin]) {
+      for (const [tabla, dato] of [['presentaciones', { club: 'X' }], ['datos_privados', { objetivo: 'X' }]] as const) {
+        expect((await quien.c.from(tabla).update(dato).eq('perfil_id', ana.id).select()).data).toEqual([]);
+        expect((await quien.c.from(tabla).insert({ perfil_id: ana.id, ...dato })).error?.code).toBe('42501');
+        expect((await quien.c.from(tabla).delete().eq('perfil_id', ana.id)).error?.code).toBe('42501');
+      }
+    }
+    expect((await guardar(admin, 'datos_privados', { objetivo: 'X' })).error?.code).toBe('42501');
+  });
+
+  test('guardar de nuevo cambia lo propio y no toca lo demás', async () => {
+    expect((await guardar(ana, 'presentaciones', { club: 'Club B' })).error).toBeNull();
+    expect((await ana.c.from('presentaciones').select('club, foto').eq('perfil_id', ana.id)).data).toEqual([{ club: 'Club B', foto: perfilAna }]);
+    expect((await guardar(ana, 'presentaciones', { instagram: 'javascript:alert(1)' })).error?.code).toBe('23514');
+    expect((await guardar(ana, 'presentaciones', { whatsapp: 'abc' })).error?.code).toBe('23514');
+  });
+
+  test('los tres leen lo publicado, con autor, foto y cantidad de comentarios', async () => {
+    for (const quien of [ana, bruno, admin]) {
+      const lista = await leer(quien, 'lista_publicaciones');
+      expect(lista).toHaveLength(3);
+      expect(lista.find((p) => p.id === conFoto)).toMatchObject({ autor: ANA.nombre, autor_foto: perfilAna, autor_rol: 'atleta', comentarios: 1 });
+      expect(await leer(quien, 'lista_comentarios', 'autor, texto')).toEqual([{ autor: BRUNO.nombre, texto: 'Buena' }]);
+      expect(await baja(quien, ruta(ana, conFoto))).toBe(1500);
+    }
+  });
+
+  test('nadie publica, comenta ni sube fotos a nombre de otro', async () => {
+    const id = crypto.randomUUID();
+    expect((await bruno.c.from('publicaciones').insert({ id, texto: 'X', autor_id: ana.id })).error?.code).toBe('42501');
+    expect((await bruno.c.from('comentarios').insert({ publicacion_id: aviso, texto: 'X', autor_id: ana.id })).error?.code).toBe('42501');
+    expect((await deposito(bruno).upload(ruta(ana, id), archivo, JPG)).error).not.toBeNull();
+    expect((await deposito(bruno).upload(ruta(ana, perfilAna), archivo, { ...JPG, upsert: true })).error).not.toBeNull();
+    expect((await deposito(bruno).move(ruta(ana, perfilAna), ruta(bruno, id))).error).not.toBeNull();
+    // Tampoco una publicación vacía, ni con una foto que no subió.
+    expect((await bruno.c.from('publicaciones').insert({ id, texto: '  ' })).error?.code).toBe('23514');
+    expect((await bruno.c.from('publicaciones').insert({ id, texto: 'X', con_foto: true })).error?.code).toBe('42501');
+  });
+
+  test('un atleta no puede cambiar, fijar ni borrar lo de otro', async () => {
+    expect((await bruno.c.from('publicaciones').update({ texto: 'X' }).eq('id', conFoto)).error?.code).toBe('42501');
+    for (const id of [conFoto, deBruno]) {
+      expect((await bruno.c.from('publicaciones').update({ fijada: true }).eq('id', id).select()).data).toEqual([]);
+    }
+    expect((await bruno.c.from('publicaciones').insert({ id: crypto.randomUUID(), texto: 'X', fijada: true })).error?.code).toBe('42501');
+    for (const id of [conFoto, aviso]) {
+      expect((await bruno.c.from('publicaciones').delete().eq('id', id).select()).data).toEqual([]);
+    }
+    expect((await ana.c.from('comentarios').delete().eq('publicacion_id', conFoto).select()).data).toEqual([]);
+    await deposito(bruno).remove([ruta(ana, conFoto), ruta(ana, perfilAna)]);
+    expect(await baja(ana, ruta(ana, conFoto))).toBe(1500);
+    expect(await baja(ana, ruta(ana, perfilAna))).toBe(1500);
+  });
+
+  test('solo se aceptan fotos JPG de hasta 1 MB, y no con el depósito lleno', async () => {
+    const subir = async (r: string, cuerpo: Blob, tipo = 'image/jpeg') =>
+      (await deposito(ana).upload(r, cuerpo, { contentType: tipo })).error;
+    expect(await subir(ruta(ana, crypto.randomUUID()), new Blob([new Uint8Array(1.1 * 1024 * 1024)]))).not.toBeNull();
+    expect(await subir(ruta(ana, crypto.randomUUID()), new Blob(['<svg/>']), 'image/svg+xml')).not.toBeNull();
+    expect(await subir(`${ana.id}/cualquiera.jpg`, archivo)).not.toBeNull();
+    const tamano = (n: number) =>
+      sql(`update storage.objects set metadata = metadata || '{"size": ${n}}' where name = '${ruta(ana, perfilAna)}'`);
+    tamano(150_000_000);
+    expect(await subir(ruta(ana, crypto.randomUUID()), archivo)).not.toBeNull();
+    tamano(1500);
+  });
+
+  test('sin cuenta no se ve ninguna foto', async () => {
+    const r = ruta(ana, perfilAna);
+    expect((await cliente().storage.from('fotos').download(r)).data).toBeNull();
+    expect((await cliente().storage.from('fotos').createSignedUrl(r, 60)).data).toBeNull();
+    expect((await fetch(`${API}/storage/v1/object/public/fotos/${r}`)).ok).toBe(false);
+  });
+
+  test('un atleta desactivado no lee ni escribe, y los demás dejan de ver su perfil', async () => {
+    activo(ana, false);
+    for (const tabla of ['comunidad', 'presentaciones', 'datos_privados', 'lista_publicaciones', 'lista_comentarios']) {
+      expect(await leer(ana, tabla)).toEqual([]);
+    }
+    expect((await ana.c.from('publicaciones').insert({ id: crypto.randomUUID(), texto: 'X' })).error?.code).toBe('42501');
+    expect((await ana.c.from('comentarios').insert({ publicacion_id: aviso, texto: 'X' })).error?.code).toBe('42501');
+    expect((await guardar(ana, 'presentaciones', { club: 'X' })).error?.code).toBe('42501');
+    expect((await deposito(ana).upload(ruta(ana, crypto.randomUUID()), archivo, JPG)).error).not.toBeNull();
+    const vista = (await leer(bruno, 'comunidad')).find((i) => i.id === ana.id);
+    expect(vista).toMatchObject({ nombre: ANA.nombre, activo: false, deporte: null, foto: null, club: null, whatsapp: null });
+    expect(await leer(bruno, 'presentaciones')).toEqual([]);
+    activo(ana, true);
+    expect(await leer(ana, 'lista_publicaciones')).toHaveLength(3);
+  });
+
+  test('el administrador fija y borra lo de cualquiera; cada uno borra lo suyo', async () => {
+    expect((await admin.c.from('publicaciones').update({ fijada: true }).eq('id', deBruno).select('fijada')).data).toEqual([{ fijada: true }]);
+    expect((await admin.c.from('publicaciones').delete().eq('id', deBruno).select('id')).data).toEqual([{ id: deBruno }]);
+    expect((await admin.c.from('comentarios').delete().eq('publicacion_id', conFoto).select('texto')).data).toEqual([{ texto: 'Buena' }]);
+    expect((await ana.c.from('publicaciones').delete().eq('id', conFoto).select('id')).data).toEqual([{ id: conFoto }]);
+  });
+
+  test('las fotos que ya no usa nadie se limpian al día siguiente, y las que se usan no', async () => {
+    const sueltas = () => leer(admin, 'fotos_sueltas', 'archivo');
+    expect(await sueltas()).toEqual([]);
+    sql("update storage.objects set created_at = now() - interval '2 days' where bucket_id = 'fotos'");
+    expect(await sueltas()).toEqual([{ archivo: ruta(ana, conFoto) }]); // la de la publicación borrada recién
+    await deposito(admin).remove([ruta(ana, conFoto)]);
+    expect(await sueltas()).toEqual([]);
+    expect(await baja(ana, ruta(ana, perfilAna))).toBe(1500);
   });
 });
 

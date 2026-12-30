@@ -29,6 +29,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
 
   const olvidar = useCallback(() => {
     localStorage.removeItem(GUARDADO);
+    void globalThis.caches?.delete('fotos'); // las fotos de la comunidad no quedan en un celular sin sesión
     setPerfil(null);
     setCargando(false);
   }, []);

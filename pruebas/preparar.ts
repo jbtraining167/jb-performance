@@ -27,8 +27,10 @@ export async function entrar({ email, clave }: { email: string; clave: string })
 
 export async function preparar() {
   const local = JSON.parse(execFileSync('npx', ['--yes', 'supabase', 'status', '-o', 'json'], { encoding: 'utf8' }));
-  const vaciado = await createClient(API, local.SECRET_KEY).storage.emptyBucket('videos');
-  if (vaciado.error) throw vaciado.error;
+  for (const deposito of ['videos', 'fotos']) {
+    const vaciado = await createClient(API, local.SECRET_KEY).storage.emptyBucket(deposito);
+    if (vaciado.error) throw vaciado.error;
+  }
   sql('delete from auth.users');
   const r = await fetch(`${API}/auth/v1/admin/users`, {
     method: 'POST',

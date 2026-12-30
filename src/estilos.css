@@ -50,6 +50,9 @@ main {
   padding: calc(12px + env(safe-area-inset-top)) 20px 4px;
 }
 .barra svg { height: 30px; }
+.mi-perfil { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; color: var(--gris); font-size: 15px; font-weight: 600; text-decoration: none; }
+.barra .mi-perfil svg { height: 24px; width: 24px; }
+.mi-perfil.active { color: var(--verde); }
 .portada { min-height: 100dvh; display: grid; place-items: center; }
 .portada svg { width: 40vw; max-width: 200px; }
 .estado { padding: 40px 24px; }
@@ -255,6 +258,7 @@ textarea { display: block; min-height: 96px; padding: 12px 16px; resize: vertica
 .elegir small { font-weight: 400; }
 [type='file'] { position: absolute; width: 1px; height: 1px; opacity: 0; }
 label:has([type='file']) { position: relative; cursor: pointer; }
+label.secundario { font-size: 16px; font-weight: 700; }
 label:has([type='file']:focus-visible) { outline: 3px solid var(--blanco); outline-offset: 3px; }
 .vista, .reproductor video { display: block; width: 100%; max-height: 56dvh; background: #000; }
 
@@ -278,6 +282,43 @@ label:has([type='file']:focus-visible) { outline: 3px solid var(--blanco); outli
 .momento { min-height: 48px; display: grid; place-items: center; border: 0; padding: 0; background: none; font-size: 14px; color: var(--gris); }
 button.momento { border-radius: 3px; background: var(--verde); font: 400 26px/1 var(--titulo); color: #0a0b0a; }
 button.momento:disabled { background: var(--panel); color: var(--gris); }
+
+/* ------------------------------------------------- comunidad y perfil */
+.avatar { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; overflow: hidden; background: var(--borde); color: var(--verde); font: 400 22px/1 var(--titulo); }
+.avatar.grande { width: 112px; height: 112px; font-size: 48px; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.foto { display: block; max-width: 100%; max-height: 70dvh; margin: 0 auto; background: var(--panel); }
+.coach { margin-left: 8px; padding: 2px 7px; border: 1px solid var(--verde); border-radius: 3px; color: var(--verde); font-size: 12px; font-weight: 650; }
+p > .coach { margin-left: 0; }
+.texto { white-space: pre-wrap; overflow-wrap: anywhere; }
+.texto a { color: var(--verde); }
+
+.tarjeta { display: grid; gap: 12px; padding: 14px 16px; background: var(--panel); }
+.tarjeta.fijada { border-left: 4px solid var(--verde); }
+.tarjeta .foto { width: calc(100% + 32px); max-width: none; margin: 0 -16px; object-fit: contain; background: #000; }
+.autor { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.autor a { display: flex; align-items: center; gap: 12px; min-width: 0; color: inherit; text-decoration: none; }
+.autor small { display: block; }
+.autor strong, .integrantes strong { overflow-wrap: anywhere; }
+.marca-fija { color: var(--verde); font-weight: 600; }
+.comentar { display: grid; align-items: center; min-height: 48px; margin: 0 -16px -14px; padding: 0 16px; border-top: 1px solid var(--borde); color: var(--gris); font-weight: 600; text-decoration: none; }
+.comentar:active { background: var(--borde); }
+.comentarios { display: grid; gap: 4px; }
+.comentarios li { padding-bottom: 14px; border-bottom: 1px solid var(--borde); }
+.comentarios .texto { padding-left: 60px; }
+.integrantes a { justify-content: start; }
+
+.de-perfil .avatar { margin-bottom: 8px; }
+.mi-foto { justify-items: center; }
+.mi-foto .secundario { min-width: 220px; }
+.ficha { border-top: 1px solid var(--borde); }
+.ficha div { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--borde); }
+.ficha dt { color: var(--gris); }
+.ficha dd { white-space: pre-wrap; overflow-wrap: anywhere; }
+.recuadro.listo { border-color: var(--verde); }
+[type='date'] { appearance: none; -webkit-appearance: none; text-align: left; }
+[type='date']::-webkit-date-and-time-value { text-align: left; }
+label small { font-weight: 400; }
 
 /* -------------------------------------------------------------- timers */
 .interruptor { grid-template-columns: 1fr auto; align-items: center; gap: 16px; min-height: 56px; }
